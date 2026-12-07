@@ -2,7 +2,7 @@ import { Button, Divider, Form, Grid, InputNumber, Modal, Space, Switch, Table, 
 import useWatch from '@arco-design/web-react/es/Form/hooks/useWatch';
 import { IconCopy, IconDelete, IconEdit, IconPlus, IconQuestionCircle, IconSave } from '@arco-design/web-react/icon';
 import { cloneDeep, reverse } from 'lodash';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AmpTrialHtml, AT, uid as Uid } from '../data/ampTypes';
 import { uid } from '../data/uid';
@@ -71,7 +71,7 @@ export default function FreeformEditor({ field, page }: FreeformEditorProps) {
             autoFocus={false}
             focusLock={true}
           >
-            <FreeformFullEditor field={field} page={page} closeEditor={() => setIsFullEditorOpen(false)} />
+            <FreeformFullEditor field={field} page={page} visible={isFullEditorOpen} closeEditor={() => setIsFullEditorOpen(false)} />
           </Modal>,
           document.body
         )
@@ -83,9 +83,10 @@ export default function FreeformEditor({ field, page }: FreeformEditorProps) {
 export interface FreeformFullEditorProps {
   field: string;
   page: number;
+  visible: boolean;
   closeEditor?: () => void;
 }
-export function FreeformFullEditor({ field, page, closeEditor }: FreeformFullEditorProps) {
+export function FreeformFullEditor({ field, page, visible, closeEditor }: FreeformFullEditorProps) {
 
   const [isPreviewEnabled, _setIsPreviewEnabled] = useState(() => GLOBAL_IS_PREVIEW_ENABLED);
   const setIsPreviewEnabled = (v: boolean) => {
@@ -131,15 +132,11 @@ export function FreeformFullEditor({ field, page, closeEditor }: FreeformFullEdi
 
 
   // Elements
-  // Add a layer component-state, so that we can control whether to save the changes
-  // Load init values from form
   const elementsWatch = useWatch(`${field}.elements`, form) as AT.FreeformLayout.CanvasElementTree | undefined;
-  const [elements, _setElements] = useState<AT.FreeformLayout.ElementDisplayItem[]>(() =>
-    elementsWatch?.children?.map(node => node.data).filter((e): e is AT.FreeformLayout.ElementDisplayItem => !!e) ?? []
-  );
+  const elements = useMemo(() =>
+    elementsWatch?.children?.map(node => node.data).filter((e): e is AT.FreeformLayout.ElementDisplayItem => !!e) ?? [],
+    [elementsWatch]);
   const setElements = useCallback((newElements: AT.FreeformLayout.ElementDisplayItem[]) => {
-    _setElements(newElements);
-    // if auto-save
     form.setFieldValue(`${field}.elements.children`, newElements.map(e => ({ data: e })));
   }, [form, field]);
   const addElement = (element: AT.FreeformLayout.ElementDisplayItem) => {
@@ -172,6 +169,12 @@ export function FreeformFullEditor({ field, page, closeEditor }: FreeformFullEdi
 
 
   // Focus
+  useEffect(() => {
+    if (!visible || elements.some(element => selectedElementUids.includes(element.uid))) return;
+    if (elements.length) setSelectedElementUids([elements[0].uid]);
+    else if (selectedElementUids.length) setSelectedElementUids([]);
+  }, [visible, elements, selectedElementUids]);
+
   const onClickElement = (e: React.MouseEvent<Element, MouseEvent>, element: AT.FreeformLayout.ElementDisplayItem) => {
     setSelectedElementUids([element.uid]);
     e.stopPropagation();
@@ -348,7 +351,7 @@ export function FreeformFullEditor({ field, page, closeEditor }: FreeformFullEdi
         </div>
         <div style={{ width: '20em', minHeight: 0 /* let child's flex container not fit to this's height */, overflowY: 'scroll', overflowX: 'hidden' }}>
           {
-            selectedElement && selectedElementField ? (
+            visible && selectedElement && selectedElementField ? (
               <FreeformPropertyPanel elements={elements} page={page} field={selectedElementField} selectedElement={selectedElement} updateElement={updateElement} patchElement={patchElement} />
             ) : null
           }
