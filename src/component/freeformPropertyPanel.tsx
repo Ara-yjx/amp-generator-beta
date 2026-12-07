@@ -34,7 +34,7 @@ export function FreeformPropertyPanel({ elements, page, field, selectedElement, 
 
   const previewOptions = traceSourcePools(selectedElement.displayItem.displaySrc, mixedPoolsWatch)
     .flatMap(poolIndex =>
-      stimuliWatch[poolIndex].items.map((item, itemIndex) => ({
+      (stimuliWatch[poolIndex]?.items ?? []).map((item, itemIndex) => ({
         formValue: { poolIndex, itemIndex }, // for useEffect
         value: JSON.stringify({ poolIndex, itemIndex }),
         label: <StimuliThumbnail indexDisplay={`${poolIndex + 1}-${itemIndex + 1}`} type={item.type} content={item.content} />,

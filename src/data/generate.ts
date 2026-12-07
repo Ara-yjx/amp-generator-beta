@@ -131,7 +131,7 @@ export function generateBlob(str: string) {
 
 function exportPrime(params: AmpParams) {
   const primes = params.stimuli.flatMap((stimuli, poolIndex) => (
-    stimuli.prime.map(primeItem => ({ ...primeItem, stimuli, poolIndex }))
+    stimuli.isEnablePriming ? stimuli.prime.map(primeItem => ({ ...primeItem, stimuli, poolIndex })) : []
   ));
   return primes.map(({ uid, name, includeUids, excludeUids, overrideCount, stimuli, poolIndex }) => {
     /** prime export name or stimuli item index (1-based) */
@@ -275,7 +275,8 @@ function transformAdvancedTimeline(advancedTimeline: AT.AdvancedTimeline) {
   }
 
   function transformATFreeformDisplays(freeformDisplays: AT.FreeformLayout.Canvas) {
-    const result = omit(freeformDisplays, 'snap');
+    // QSF uses one-based pool references. Keep the editor's zero-based values and preview selections intact.
+    const result = cloneDeep(omit(freeformDisplays, 'snap'));
     for (const { data } of result.elements?.children ?? []) {
       const { displayItem } = data;
       if (displayItem.displaySrc[0] === 'blank') {
