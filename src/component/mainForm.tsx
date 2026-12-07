@@ -1,14 +1,11 @@
 import { Collapse, Form, Input, InputNumber, type FormInstance, Tooltip, Space, Radio, Divider, Spin, Message } from '@arco-design/web-react';
-import throttle from 'lodash/throttle';
 import React, { useEffect, useRef, useState } from 'react';
 import type { AmpParams } from '../data/ampTypes';
 import { defaultAmpParams } from '../data/defaultAmpParams';
 import { emptyAmpParams } from '../data/emptyAmpParams';
-import { generateBlob, generateQsfString } from '../data/generate';
 import { PrimeValidation, getPrimeValidation, initialPrimeValidation } from '../data/primeValidation';
-import { useBlobUrl } from '../hooks/useBlobUrl';
 import { PrimeValidationContext } from './PrimeValidationContext';
-import { BubblyButton } from './bubblyButton';
+import { QsfDownloadButton } from './qsfDownloadButton';
 import { LoadSave } from './loadSave';
 import { CloudSyncProvider, useCloudSync } from '../context/CloudSyncContext';
 import { MultiRounds } from './multiRounds';
@@ -16,39 +13,15 @@ import { StimuliPool } from './stimuliPool';
 import { Timeline } from './timeline';
 import { TrialHtml } from './trialHtml';
 import { WarnTotalTrials } from './warnTotalTrials';
-import { IconCloudDownload, IconQuestionCircle } from '@arco-design/web-react/icon';
+import { IconQuestionCircle } from '@arco-design/web-react/icon';
 import { AdvancedTimeline } from './advancedTimeline';
 import { Debugger } from './debugger';
 import { MixedPools } from './mixedPools';
 import { SelectedOutput } from './selectedOutput';
 import { useParams } from 'react-router';
-import { oneDebouncerUnitTest } from '../data/cloudSync';
 
 const { Item } = Form;
 const RadioGroup = Radio.Group;
-
-const DownloadButton: React.FC<{ values?: AmpParams }> = ({ values }) => {
-  const [url, setUrl] = useState<string>();
-  const blobUrl = useBlobUrl();
-  const throttledSetBlob = useRef<(values?: AmpParams) => void>();
-  if (!throttledSetBlob.current) {
-    throttledSetBlob.current = throttle((values?: AmpParams) => {
-      if (values) {
-        setUrl(blobUrl(generateBlob(generateQsfString(values))))
-      }
-    }, 500, { leading: true, trailing: true });
-  }
-  useEffect(() => throttledSetBlob.current?.(values), [values]);
-  return (
-    <BubblyButton href={url} download='spt-generator.qsf'>
-      <Space>
-        <IconCloudDownload style={{ fontSize: '1.5em' }} />
-        Generate Qualtrics qsf File
-      </Space>
-    </BubblyButton>
-  );
-};
-
 
 export const MainForm: React.FC<{}> = ({ }) => {
   const { expId } = useParams();
@@ -212,14 +185,7 @@ const MainFormContent: React.FC<{
           
           <SelectedOutput />
 
-          {/* <Item shouldUpdate>
-              {
-                values => (
-                  <DownloadButton values={values} />
-                )
-              }
-            </Item> */}
-          <DownloadButton values={formValues as AmpParams} />
+          <QsfDownloadButton disabled={syncState === 'initial-loading'} />
         </Form >
       </Spin>
     </div>
